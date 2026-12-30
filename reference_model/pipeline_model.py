@@ -154,6 +154,9 @@ def simulate_dynamic(model, div_latency:int=8, enable_dual:bool=True)->TimingRes
             noissue += 1; divst += 1; cycle += 1
             div_release_cycle=-1; div_rd=0
             continue
+        # Keep the release-cycle dependency tag long enough to check slot1.
+        # In RTL both decode slots see the EX producer independently.
+        release_rd = div_rd if cycle == div_release_cycle else 0
         if cycle >= div_release_cycle and div_release_cycle >= 0:
             div_release_cycle=-1; div_rd=0
 
@@ -164,7 +167,12 @@ def simulate_dynamic(model, div_latency:int=8, enable_dual:bool=True)->TimingRes
 
         nxt=stream[i+1] if i+1 < len(stream) else None
         reason=pair_reason(cur,nxt) if nxt is not None else 'structural'
-        pair=(enable_dual and nxt is not None and reason=='pair')
+        slot1_wait = nxt is not None and (
+            (cycle == last_load_issue + 1 and nxt.depends_on(last_load_rd)) or
+            nxt.depends_on(release_rd))
+        # An external wait on only slot1 permits slot0 to issue alone, replaying
+        # the dependent younger instruction rather than stalling the whole pair.
+        pair=(enable_dual and nxt is not None and reason=='pair' and not slot1_wait)
         if pair:
             dual += 1; i += 2
         else:

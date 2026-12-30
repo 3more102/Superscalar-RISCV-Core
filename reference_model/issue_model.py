@@ -14,11 +14,16 @@ def decode_meta(ins:int)->Meta:
     opc=ins&0x7f; rd=(ins>>7)&31; f3=(ins>>12)&7; rs1=(ins>>15)&31; rs2=(ins>>20)&31; f7=(ins>>25)&0x7f
     m=Meta(rs1=rs1,rs2=rs2,rd=rd)
     if opc in (0x37,0x17): m.rd_write=True; m.lane1=True
-    elif opc==0x13: m.rs1_used=True; m.rd_write=True; m.lane1=True
+    elif opc==0x13:
+        m.rs1_used=True; m.rd_write=True
+        legal = f3 in (0,2,3,4,6,7) or (f3==1 and f7==0) or (f3==5 and f7 in (0,0x20))
+        m.lane1=legal; m.special=not legal
     elif opc==0x33:
         m.rs1_used=m.rs2_used=m.rd_write=True
         if f7==0x01: m.special=True
-        else: m.lane1=True
+        else:
+            legal = f7==0 or (f7==0x20 and f3 in (0,5))
+            m.lane1=legal; m.special=not legal
     elif opc==0x03: m.rs1_used=True; m.rd_write=True; m.special=True
     elif opc==0x23: m.rs1_used=m.rs2_used=True; m.special=True
     elif opc==0x63: m.rs1_used=m.rs2_used=True; m.special=True

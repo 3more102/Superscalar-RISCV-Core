@@ -48,11 +48,18 @@ class RV32IM:
         self.trap = None
         self.commits: list[Commit] = []
 
+    def _mapped_data_word(self, addr):
+        # The RTL LSU aligns the bus address to a word; the testbench
+        # memory supports an access only when all four lanes are backed.
+        return (addr & ~3) + 3 < len(self.mem)
+
     def _load(self, addr, size, unsigned):
         if size == 2 and addr & 1:
             self._trap("load_misaligned"); return 0
         if size == 4 and addr & 3:
             self._trap("load_misaligned"); return 0
+        if not self._mapped_data_word(addr):
+            return 0
         raw = int.from_bytes(self.mem[addr:addr+size], "little")
         if unsigned: return raw
         return u32(sext(raw, size * 8))
@@ -62,7 +69,10 @@ class RV32IM:
             self._trap("store_misaligned"); return False
         if size == 4 and addr & 3:
             self._trap("store_misaligned"); return False
-        self.mem[addr:addr+size] = int(value & ((1 << (size*8))-1)).to_bytes(size, "little")
+        if self._mapped_data_word(addr):
+            self.mem[addr:addr+size] = int(value & ((1 << (size*8))-1)).to_bytes(size, "little")
+        # The testbench drops unmapped writes; the store instruction still
+        # retires and reports its address/data on the commit interface.
         return True
 
     def _trap(self, cause):

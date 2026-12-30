@@ -48,9 +48,15 @@ def sltiu(rd, rs1, imm): return i_type(imm, rs1, 3, rd, 0x13)
 def xori(rd, rs1, imm): return i_type(imm, rs1, 4, rd, 0x13)
 def ori(rd, rs1, imm): return i_type(imm, rs1, 6, rd, 0x13)
 def andi(rd, rs1, imm): return i_type(imm, rs1, 7, rd, 0x13)
-def slli(rd, rs1, sh): return i_type(sh & 31, rs1, 1, rd, 0x13)
-def srli(rd, rs1, sh): return i_type(sh & 31, rs1, 5, rd, 0x13)
-def srai(rd, rs1, sh): return i_type((0x20 << 5) | (sh & 31), rs1, 5, rd, 0x13)
+def _check_shamt(sh):
+    if not 0 <= sh < 32:
+        raise ValueError(f"shift amount out of range: {sh}")
+    return sh
+
+
+def slli(rd, rs1, sh): return i_type(_check_shamt(sh), rs1, 1, rd, 0x13)
+def srli(rd, rs1, sh): return i_type(_check_shamt(sh), rs1, 5, rd, 0x13)
+def srai(rd, rs1, sh): return i_type((0x20 << 5) | _check_shamt(sh), rs1, 5, rd, 0x13)
 
 def add(rd, rs1, rs2): return r_type(0x00, rs2, rs1, 0, rd)
 def sub(rd, rs1, rs2): return r_type(0x20, rs2, rs1, 0, rd)

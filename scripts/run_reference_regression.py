@@ -5,6 +5,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'reference_model'))
 sys.path.insert(0,str(ROOT/'scripts'))
 from rv32im_model import RV32IM, load_hex
+from directed_expectations import directed_mismatches
 from gen_random_program import program
 from issue_model import issue_cycles
 import riscv_encode as E
@@ -17,8 +18,11 @@ for p in sorted((ROOT/'sw'/'hex').glob('[0-9][0-9]_*.hex')):
         m=RV32IM(words).run()
         exp=json.loads(p.with_suffix('.expected.json').read_text())
         exp_trap=exp['trap']; exp_pc=int(exp['trap_pc'],16)
-        ok=m.trap==exp_trap and m.pc==exp_pc and m.regs[0]==0 and len(m.commits)==exp['commits']
-        report.append((p.stem,ok,f'commits={len(m.commits)} trap={m.trap} pc=0x{m.pc:08x} expected={exp_trap}@0x{exp_pc:08x}'))
+        mismatches=directed_mismatches(m, exp)
+        detail=f'commits={len(m.commits)} trap={m.trap} pc=0x{m.pc:08x} expected={exp_trap}@0x{exp_pc:08x}'
+        if mismatches:
+            detail += '; ' + '; '.join(mismatches)
+        report.append((p.stem,not mismatches,detail))
     except Exception as ex:
         report.append((p.stem,False,str(ex)))
 

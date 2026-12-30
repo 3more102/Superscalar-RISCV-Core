@@ -9,6 +9,7 @@ Contributions are welcome when they preserve the project's core rule: **architec
 - Add or extend directed/reference tests for every functional RTL change.
 - Preserve a failing seed/program when fixing a bug; do not weaken the checker to make RTL pass.
 - Do not report lint, formal, synthesis, timing, coverage, IPC, area, or power as PASS/measured unless the corresponding tool actually executed successfully.
+- Directed HEX generation preserves checked-in register goldens. Use `python3 scripts/gen_directed_tests.py --refresh-expected` only for deliberate fixture maintenance, then independently review the regenerated model-derived expectations before committing them.
 - Keep generated EDA binaries, large waveforms, local toolchains, caches, and virtual environments out of Git.
 
 ## Before opening a pull request

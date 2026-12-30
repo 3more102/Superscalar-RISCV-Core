@@ -4,6 +4,7 @@ ROOT=Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/'reference_model'))
 sys.path.insert(0,str(ROOT/'scripts'))
 from rv32im_model import RV32IM, load_hex
+from directed_expectations import directed_mismatches
 from issue_model import can_pair, issue_cycles
 import riscv_encode as E
 from gen_random_program import program
@@ -15,10 +16,7 @@ def test_all_directed_reference_programs_end_at_expected_trap():
         words=load_hex(p)
         m=RV32IM(words).run()
         exp=json.loads(p.with_suffix('.expected.json').read_text())
-        assert m.trap==exp['trap'], p.stem
-        assert m.pc==int(exp['trap_pc'],16), p.stem
-        assert len(m.commits)==exp['commits'], p.stem
-        assert m.regs[0]==0
+        assert not (mismatches := directed_mismatches(m, exp)), (p.stem, mismatches)
 
 def test_division_corner_cases():
     words=[E.lui(1,0x80000000),E.addi(2,0,-1),E.div(3,1,2),E.rem(4,1,2),E.addi(5,0,0),E.div(6,1,5),E.rem(7,1,5),E.EBREAK]

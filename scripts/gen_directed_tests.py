@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 from pathlib import Path
-import sys, json
+import argparse, sys, json
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'scripts'))
 sys.path.insert(0,str(ROOT/'reference_model'))
@@ -173,17 +173,31 @@ programs={
 
 }
 
+parser=argparse.ArgumentParser(description='Generate directed RV32IM instruction images; retain reviewed register goldens by default.')
+parser.add_argument('--refresh-expected', action='store_true',
+                    help='Explicitly replace all model-derived goldens for review')
+args=parser.parse_args()
+if not args.refresh_expected:
+    missing=[name for name in programs if not (H/f'{name}.expected.json').exists()]
+    if missing:
+        parser.error('missing retained goldens: ' + ', '.join(missing) +
+                     '; use --refresh-expected only to intentionally regenerate and review them')
+
 summary={}
 for name,words in programs.items():
     path=H/f'{name}.hex'; E.write_hex(path,words)
-    m=RV32IM(words).run()
-    exp={
-      'trap':m.trap,
-      'trap_pc':f'0x{m.pc:08x}',
-      'commits':len(m.commits),
-      'regs':{f'x{i}':f'0x{v:08x}' for i,v in enumerate(m.regs) if v},
-    }
-    (H/f'{name}.expected.json').write_text(json.dumps(exp,indent=2))
+    expected_path=H/f'{name}.expected.json'
+    if args.refresh_expected:
+        m=RV32IM(words).run()
+        exp={
+          'trap':m.trap,
+          'trap_pc':f'0x{m.pc:08x}',
+          'commits':len(m.commits),
+          'regs':{f'x{i}':f'0x{v:08x}' for i,v in enumerate(m.regs) if v},
+        }
+        expected_path.write_text(json.dumps(exp,indent=2))
+    else:
+        exp=json.loads(expected_path.read_text())
     summary[name]=exp
 print(f'Generated {len(programs)} directed programs in {H}')
 print(json.dumps({k:{'commits':v['commits'],'trap':v['trap']} for k,v in summary.items()},indent=2))

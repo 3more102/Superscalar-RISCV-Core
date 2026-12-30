@@ -9,7 +9,7 @@ checks=[
  ('microarchitecture model',[sys.executable,'scripts/run_microarchitecture_regression.py'],{0}),
  ('divider algorithm stress',[sys.executable,'scripts/run_divider_stress.py'],{0}),
  ('front-end replay stress',[sys.executable,'scripts/run_frontend_replay_stress.py'],{0}),
- ('pytest Python models',[sys.executable,'-m','pytest','-q','tb/tests/test_reference.py','tb/tests/test_microarchitecture.py'],{0}),
+ ('pytest Python models',[sys.executable,'-m','pytest','-q','tb/tests/test_reference.py','tb/tests/test_microarchitecture.py','tb/tests/test_directed_golden_integrity.py'],{0}),
  ('required ISA exercise',[sys.executable,'scripts/check_isa_coverage.py'],{0}),
  ('reference stimulus coverage',[sys.executable,'scripts/reference_functional_coverage.py'],{0}),
  ('static RTL audit',[sys.executable,'scripts/static_rtl_audit.py'],{0}),

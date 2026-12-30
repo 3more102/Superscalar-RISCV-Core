@@ -169,7 +169,17 @@ programs={
 '41_mul_corners':[
  E.lui(1,0x80000000), E.addi(2,0,-1),
  E.mul(3,1,2), E.mulh(4,1,2), E.mulhu(5,1,2), E.mulhsu(6,1,2),
- E.mul(7,2,2), E.mulh(8,2,2), E.mulhu(9,2,2), E.mulhsu(10,2,2), E.EBREAK]
+ E.mul(7,2,2), E.mulh(8,2,2), E.mulhu(9,2,2), E.mulhsu(10,2,2), E.EBREAK],
+'43_taken_fallthrough_branch':[
+ # Same next PC for both outcomes, but taken branches still redirect in EX.
+ E.addi(1,0,1), E.addi(2,0,2),
+ E.beq(1,1,4), E.beq(1,2,4),
+ E.bne(1,2,4), E.bne(1,1,4),
+ E.blt(1,2,4), E.blt(2,1,4),
+ E.bge(2,1,4), E.bge(1,2,4),
+ E.bltu(1,2,4), E.bltu(2,1,4),
+ E.bgeu(2,1,4), E.bgeu(1,2,4),
+ E.addi(3,0,9), E.EBREAK]
 
 }
 

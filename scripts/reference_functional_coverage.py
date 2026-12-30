@@ -39,8 +39,7 @@ for hp in sorted((ROOT/'sw'/'hex').glob('[0-9][0-9]_*.hex')):
     for i,c in enumerate(cs):
         ins=c.instr; opc=ins&0x7f; f3=(ins>>12)&7; f7=(ins>>25)&0x7f
         if opc==0x63 and f3 in BR:
-            nxt=cs[i+1].pc if i+1<len(cs) else m.pc
-            taken=nxt != ((c.pc+4)&0xffffffff)
+            taken=i in m.taken_branch_commits
             branch[BR[f3]]['taken' if taken else 'not_taken'] += 1
         elif opc==0x03 and f3 in LOAD:
             loads[LOAD[f3]] += 1

@@ -34,6 +34,7 @@ class Meta:
     is_load:bool=False
     is_store:bool=False
     is_branch:bool=False
+    branch_taken:bool=False
     is_jal:bool=False
     is_jalr:bool=False
     is_div:bool=False
@@ -120,6 +121,8 @@ class TimingResult:
 
 def build_dynamic_stream(model)->list[Meta]:
     stream=[decode_meta(c.pc,c.instr) for c in model.commits]
+    for index in model.taken_branch_commits:
+        stream[index].branch_taken=True
     # Architectural traps do not retire, but the trapping instruction still flows
     # through the RTL pipeline and determines halt latency.
     if model.halted:
@@ -191,10 +194,9 @@ def simulate_dynamic(model, div_latency:int=8, enable_dual:bool=True)->TimingRes
 
         if (cur.is_branch or cur.is_jal or cur.is_jalr) and not cur_is_trap:
             brcnt += 1
-            # The reference dynamic path tells us whether a conditional branch
+            # The reference dynamic outcome tells us whether a conditional branch
             # redirected. JAL/JALR always redirect under static-not-taken.
-            next_pc = stream[i].pc if i < len(stream) else None
-            redirect = cur.is_jal or cur.is_jalr or (cur.is_branch and next_pc is not None and next_pc != ((cur.pc+4)&MASK32))
+            redirect = cur.is_jal or cur.is_jalr or cur.branch_taken
             if redirect:
                 misp += 1
                 # After branch issue: one cycle resolving/clearing, one cycle to

@@ -47,6 +47,10 @@ class RV32IM:
         self.halted = False
         self.trap = None
         self.commits: list[Commit] = []
+        # Separate dynamic outcome evidence keeps architectural Commit and
+        # its exported trace schema unchanged. A taken branch to pc+4 has
+        # the same successor as a not-taken branch, but still redirects RTL.
+        self.taken_branch_commits: set[int] = set()
 
     def _load(self, addr, size, unsigned):
         if size == 2 and addr & 1:
@@ -96,6 +100,7 @@ class RV32IM:
         next_pc = u32(pc + 4)
         c = Commit(pc=pc, instr=ins)
         value = None
+        taken_branch = False
 
         if opc == 0x37: # LUI
             value = ins & 0xFFFFF000
@@ -118,7 +123,9 @@ class RV32IM:
             elif cond:
                 target = u32(pc + imm)
                 if target & 0x3: self._trap("instruction_misaligned")
-                else: next_pc = target
+                else:
+                    next_pc = target
+                    taken_branch = True
         elif opc == 0x03:
             imm = sext(ins >> 20, 12); addr = u32(a + imm)
             spec = {0:(1,False),1:(2,False),2:(4,False),4:(1,True),5:(2,True)}.get(f3)
@@ -187,6 +194,8 @@ class RV32IM:
             # commit writeback fields at their normalized zero defaults.
         self.regs[0] = 0
         self.pc = next_pc
+        if taken_branch:
+            self.taken_branch_commits.add(len(self.commits))
         self.commits.append(c)
         return c
 

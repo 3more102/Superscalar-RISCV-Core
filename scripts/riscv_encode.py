@@ -42,12 +42,22 @@ def j_type(imm, rd, opc=0x6F):
     return (((u >> 20) & 1) << 31) | (((u >> 1) & 0x3FF) << 21) | (((u >> 11) & 1) << 20) | (((u >> 12) & 0xFF) << 12) | (_check_reg(rd) << 7) | opc
 
 
-def addi(rd, rs1, imm): return i_type(imm, rs1, 0, rd, 0x13)
-def slti(rd, rs1, imm): return i_type(imm, rs1, 2, rd, 0x13)
-def sltiu(rd, rs1, imm): return i_type(imm, rs1, 3, rd, 0x13)
-def xori(rd, rs1, imm): return i_type(imm, rs1, 4, rd, 0x13)
-def ori(rd, rs1, imm): return i_type(imm, rs1, 6, rd, 0x13)
-def andi(rd, rs1, imm): return i_type(imm, rs1, 7, rd, 0x13)
+def _check_simm12(imm: int) -> int:
+    """Validate semantic RV32I arithmetic and address immediates.
+
+    i_type and s_type remain raw field constructors for encoding fixtures.
+    """
+    if not -2048 <= imm <= 2047:
+        raise ValueError("immediate must fit a signed 12-bit field")
+    return imm
+
+
+def addi(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 0, rd, 0x13)
+def slti(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 2, rd, 0x13)
+def sltiu(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 3, rd, 0x13)
+def xori(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 4, rd, 0x13)
+def ori(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 6, rd, 0x13)
+def andi(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 7, rd, 0x13)
 def slli(rd, rs1, sh): return i_type(sh & 31, rs1, 1, rd, 0x13)
 def srli(rd, rs1, sh): return i_type(sh & 31, rs1, 5, rd, 0x13)
 def srai(rd, rs1, sh): return i_type((0x20 << 5) | (sh & 31), rs1, 5, rd, 0x13)
@@ -66,7 +76,7 @@ def and_(rd, rs1, rs2): return r_type(0x00, rs2, rs1, 7, rd)
 def lui(rd, imm): return u_type(imm, rd, 0x37)
 def auipc(rd, imm): return u_type(imm, rd, 0x17)
 def jal(rd, imm): return j_type(imm, rd)
-def jalr(rd, rs1, imm): return i_type(imm, rs1, 0, rd, 0x67)
+def jalr(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 0, rd, 0x67)
 
 def beq(rs1, rs2, imm): return b_type(imm, rs2, rs1, 0)
 def bne(rs1, rs2, imm): return b_type(imm, rs2, rs1, 1)
@@ -75,14 +85,14 @@ def bge(rs1, rs2, imm): return b_type(imm, rs2, rs1, 5)
 def bltu(rs1, rs2, imm): return b_type(imm, rs2, rs1, 6)
 def bgeu(rs1, rs2, imm): return b_type(imm, rs2, rs1, 7)
 
-def lb(rd, rs1, imm): return i_type(imm, rs1, 0, rd, 0x03)
-def lh(rd, rs1, imm): return i_type(imm, rs1, 1, rd, 0x03)
-def lw(rd, rs1, imm): return i_type(imm, rs1, 2, rd, 0x03)
-def lbu(rd, rs1, imm): return i_type(imm, rs1, 4, rd, 0x03)
-def lhu(rd, rs1, imm): return i_type(imm, rs1, 5, rd, 0x03)
-def sb(rs2, rs1, imm): return s_type(imm, rs2, rs1, 0)
-def sh(rs2, rs1, imm): return s_type(imm, rs2, rs1, 1)
-def sw(rs2, rs1, imm): return s_type(imm, rs2, rs1, 2)
+def lb(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 0, rd, 0x03)
+def lh(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 1, rd, 0x03)
+def lw(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 2, rd, 0x03)
+def lbu(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 4, rd, 0x03)
+def lhu(rd, rs1, imm): return i_type(_check_simm12(imm), rs1, 5, rd, 0x03)
+def sb(rs2, rs1, imm): return s_type(_check_simm12(imm), rs2, rs1, 0)
+def sh(rs2, rs1, imm): return s_type(_check_simm12(imm), rs2, rs1, 1)
+def sw(rs2, rs1, imm): return s_type(_check_simm12(imm), rs2, rs1, 2)
 
 def mul(rd, rs1, rs2): return r_type(0x01, rs2, rs1, 0, rd)
 def mulh(rd, rs1, rs2): return r_type(0x01, rs2, rs1, 1, rd)

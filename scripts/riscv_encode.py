@@ -27,6 +27,8 @@ def s_type(imm, rs2, rs1, f3, opc=0x23):
 def b_type(imm, rs2, rs1, f3, opc=0x63):
     if imm & 1:
         raise ValueError("branch offset must be even")
+    if not -4096 <= imm <= 4094:
+        raise ValueError("branch offset must fit the signed 13-bit immediate")
     u = imm & 0x1FFF
     return (((u >> 12) & 1) << 31) | (((u >> 5) & 0x3F) << 25) | (_check_reg(rs2) << 20) | (_check_reg(rs1) << 15) | ((f3 & 7) << 12) | (((u >> 1) & 0xF) << 8) | (((u >> 11) & 1) << 7) | opc
 
@@ -38,6 +40,8 @@ def u_type(imm, rd, opc):
 def j_type(imm, rd, opc=0x6F):
     if imm & 1:
         raise ValueError("jump offset must be even")
+    if not -1048576 <= imm <= 1048574:
+        raise ValueError("jump offset must fit the signed 21-bit immediate")
     u = imm & 0x1FFFFF
     return (((u >> 20) & 1) << 31) | (((u >> 1) & 0x3FF) << 21) | (((u >> 11) & 1) << 20) | (((u >> 12) & 0xFF) << 12) | (_check_reg(rd) << 7) | opc
 
